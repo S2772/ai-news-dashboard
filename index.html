@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Daily Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* === CSS VARIABLES === */
+:root {
+  --bg-deep: #0a0a0f;
+  --bg-panel: #12121a;
+  --bg-card: #1a1a26;
+  --bg-card-hover: #222233;
+  --bg-glass: rgba(26, 26, 38, 0.7);
+  --border: rgba(255,255,255,0.06);
+  --border-active: rgba(255,80,80,0.4);
+  --text-primary: #f0ece4;
+  --text-secondary: #8a8a9a;
+  --text-muted: #55556a;
+  --accent-red: #ff4d4f;
+  --accent-coral: #ff6b6b;
+  --accent-orange: #ff9f43;
+  --accent-blue: #4facfe;
+  --accent-purple: #a855f7;
+  --accent-green: #34d399;
+  --accent-yellow: #fbbf24;
+  --xhs-red: #ff2442;
+  --xhs-red-soft: rgba(255,36,66,0.12);
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --font-display: 'Bricolage Grotesque', sans-serif;
+  --font-body: 'Noto Sans SC', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --sidebar-w: 260px;
+  --header-h: 64px;
+}
+
+/* === RESET === */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+input, textarea, select { font-family: inherit; color: inherit; background: transparent; border: none; outline: none; }
+
+/* === ANIMATED BG === */
+.bg-mesh {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 600px 400px at 10% 20%, rgba(255,36,66,0.06), transparent),
+    radial-gradient(ellipse 500px 500px at 80% 80%, rgba(79,172,254,0.04), transparent),
+    radial-gradient(ellipse 400px 300px at 50% 50%, rgba(168,85,247,0.03), transparent);
+}
+
+/* === LAYOUT === */
+.app { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+/* === SIDEBAR === */
+.sidebar {
+  width: var(--sidebar-w); min-height: 100vh; position: fixed; left: 0; top: 0;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  z-index: 100;
+  transition: transform 0.3s ease;
+}
+.sidebar-brand {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-brand h1 {
+  font-family: var(--font-display);
+  font-size: 1.4rem; font-weight: 800;
+  background: linear-gradient(135deg, var(--xhs-red), var(--accent-orange));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: -0.02em;
+}
+.sidebar-brand p {
+  font-size: 0.73rem; color: var(--text-muted);
+  margin-top: 4px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.sidebar-nav { flex: 1; padding: 16px 12px; }
+.nav-section-label {
+  font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase;
+  letter-spacing: 0.12em; padding: 12px 12px 6px; font-weight: 500;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px; border-radius: var(--radius-md);
+  font-size: 0.87rem; font-weight: 400;
+  color: var(--text-secondary);
+  transition: all 0.2s ease; margin-bottom: 2px;
+  position: relative;
+}
+.nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text-primary); }
+.nav-item.active {
+  background: var(--xhs-red-soft); color: var(--xhs-red);
+  font-weight: 500;
+}
+.nav-item.active::before {
+  content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 20px; background: var(--xhs-red); border-radius: 0 4px 4px 0;
+}
+.nav-icon { font-size: 1.1rem; width: 24px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto; font-size: 0.65rem; font-family: var(--font-mono);
+  background: var(--xhs-red); color: #fff; padding: 2px 7px;
+  border-radius: 10px; font-weight: 600;
+}
+.sidebar-footer {
+  padding: 16px 20px; border-top: 1px solid var(--border);
+  font-size: 0.7rem; color: var(--text-muted);
+}
+.sidebar-footer .status-dot {
+  display: inline-block; width: 6px; height: 6px;
+  background: var(--accent-green); border-radius: 50%;
+  margin-right: 6px; animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; } 50% { opacity: 0.4; }
+}
+
+/* === MAIN === */
+.main { margin-left: var(--sidebar-w); flex: 1; min-height: 100vh; }
+
+/* === HEADER === */
+.header {
+  height: var(--header-h); padding: 0 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10,10,15,0.8);
+  backdrop-filter: blur(20px);
+  position: sticky; top: 0; z-index: 50;
+}
+.header-left { display: flex; align-items: center; gap: 16px; }
+.header-left h2 {
+  font-family: var(--font-display); font-size: 1.15rem; font-weight: 600;
+}
+.header-date {
+  font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted);
+  background: rgba(255,255,255,0.04); padding: 4px 10px; border-radius: 6px;
+}
+.header-actions { display: flex; gap: 8px; }
+.btn {
+  padding: 8px 16px; border-radius: var(--radius-sm);
+  font-size: 0.8rem; font-weight: 500;
+  transition: all 0.2s ease; display: flex; align-items: center; gap: 6px;
+}
+.btn-primary {
+  background: var(--xhs-red); color: #fff;
+}
+.btn-primary:hover { background: #e6203d; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(255,36,66,0.3); }
+.btn-secondary {
+  background: rgba(255,255,255,0.06); color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { background: rgba(255,255,255,0.1); color: var(--text-primary); }
+.btn-ghost { color: var(--text-secondary); padding: 8px; }
+.btn-ghost:hover { color: var(--text-primary); background: rgba(255,255,255,0.06); border-radius: var(--radius-sm); }
+
+/* === CONTENT === */
+.content { padding: 28px 32px; }
+
+/* === DASHBOARD === */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  margin-bottom: 28px;
+}
+.stat-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px 22px;
+  position: relative; overflow: hidden;
+  transition: all 0.3s ease;
+}
+.stat-card:hover { border-color: var(--border-active); transform: translateY(-2px); }
+.stat-card::after {
+  content: ''; position: absolute; top: 0; right: 0;
+  width: 80px; height: 80px; border-radius: 50%;
+  filter: blur(40px); opacity: 0.15; pointer-events: none;
+}
+.stat-card:nth-child(1)::after { background: var(--xhs-red); }
+.stat-card:nth-child(2)::after { background: var(--accent-blue); }
+.stat-card:nth-child(3)::after { background: var(--accent-purple); }
+.stat-card:nth-child(4)::after { background: var(--accent-green); }
+.stat-label {
+  font-size: 0.73rem; color: var(--text-muted); text-transform: uppercase;
+  letter-spacing: 0.08em; margin-bottom: 8px;
+}
+.stat-value {
+  font-family: var(--font-display); font-size: 2rem; font-weight: 800;
+  line-height: 1;
+}
+.stat-change {
+  font-size: 0.7rem; margin-top: 8px; font-family: var(--font-mono);
+}
+.stat-change.up { color: var(--accent-green); }
+.stat-change.down { color: var(--accent-red); }
+
+/* === SECTION === */
+.section { margin-bottom: 32px; }
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.section-title {
+  font-family: var(--font-display); font-size: 1.05rem; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title .emoji { font-size: 1.2rem; }
+
+/* === NEWS FEED === */
+.feed-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.feed-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px;
+  transition: all 0.3s ease; cursor: pointer;
+  position: relative;
+}
+.feed-card:hover {
+  border-color: rgba(255,255,255,0.12);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+.feed-card-header {
+  display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px;
+}
+.feed-source-icon {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; flex-shrink: 0;
+}
+.feed-source-icon.yt { background: rgba(255,0,0,0.15); }
+.feed-source-icon.tc { background: rgba(79,172,254,0.15); }
+.feed-source-icon.tw { background: rgba(29,161,242,0.15); }
+.feed-source-icon.web { background: rgba(168,85,247,0.15); }
+.feed-meta {
+  font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono);
+}
+.feed-title {
+  font-size: 0.93rem; font-weight: 500; line-height: 1.45;
+  margin-bottom: 8px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.feed-summary {
+  font-size: 0.8rem; color: var(--text-secondary); line-height: 1.55;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.feed-tags { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.tag {
+  font-size: 0.65rem; padding: 3px 8px; border-radius: 4px;
+  font-weight: 500;
+}
+.tag-news { background: rgba(79,172,254,0.12); color: var(--accent-blue); }
+.tag-tutorial { background: rgba(52,211,153,0.12); color: var(--accent-green); }
+.tag-drama { background: rgba(255,36,66,0.12); color: var(--xhs-red); }
+
+/* === SOURCES PAGE === */
+.sources-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+}
+.source-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 24px;
+  transition: all 0.3s ease; position: relative;
+}
+.source-card:hover { border-color: rgba(255,255,255,0.12); }
+.source-card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.source-platform {
+  display: flex; align-items: center; gap: 10px;
+}
+.source-platform-icon {
+  width: 40px; height: 40px; border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem;
+}
+.source-platform-name { font-weight: 600; font-size: 0.95rem; }
+.source-platform-type { font-size: 0.7rem; color: var(--text-muted); }
+.source-toggle {
+  width: 44px; height: 24px; border-radius: 12px;
+  background: var(--text-muted); position: relative;
+  transition: background 0.3s ease; cursor: pointer;
+}
+.source-toggle.active { background: var(--accent-green); }
+.source-toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; transition: transform 0.3s ease;
+}
+.source-toggle.active::after { transform: translateX(20px); }
+.source-url {
+  font-family: var(--font-mono); font-size: 0.72rem;
+  color: var(--text-muted); background: rgba(255,255,255,0.03);
+  padding: 8px 12px; border-radius: var(--radius-sm);
+  margin-bottom: 14px; word-break: break-all;
+  border: 1px solid var(--border);
+}
+.source-stats {
+  display: flex; gap: 16px; font-size: 0.75rem; color: var(--text-secondary);
+}
+.source-stats span { display: flex; align-items: center; gap: 4px; }
+.source-actions {
+  display: flex; gap: 8px; margin-top: 14px; padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.source-actions button {
+  flex: 1; padding: 8px; border-radius: var(--radius-sm);
+  font-size: 0.75rem; font-weight: 500;
+  background: rgba(255,255,255,0.04); color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+.source-actions button:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+.source-actions button.delete:hover { background: rgba(255,36,66,0.12); color: var(--xhs-red); }
+
+/* === XHS CONTENT === */
+.xhs-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+}
+.xhs-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); overflow: hidden;
+  transition: all 0.3s ease; cursor: pointer;
+}
+.xhs-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  border-color: var(--xhs-red);
+}
+.xhs-card-img {
+  width: 100%; aspect-ratio: 1; object-fit: cover;
+  background: var(--bg-card-hover);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 3rem;
+}
+img.xhs-card-img {
+  display: block;
+}
+.xhs-card-body { padding: 16px; }
+.xhs-card-title {
+  font-size: 0.88rem; font-weight: 600; line-height: 1.4;
+  margin-bottom: 8px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.xhs-card-excerpt {
+  font-size: 0.75rem; color: var(--text-secondary); line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  margin-bottom: 12px;
+}
+.xhs-card-footer {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.xhs-card-tags { display: flex; gap: 4px; }
+.xhs-card-actions { display: flex; gap: 4px; }
+.xhs-card-actions button {
+  width: 28px; height: 28px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; color: var(--text-muted);
+  transition: all 0.2s;
+}
+.xhs-card-actions button:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+
+/* === MODAL === */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: var(--radius-xl); width: 520px; max-height: 80vh;
+  overflow-y: auto; transform: translateY(20px) scale(0.97);
+  transition: transform 0.3s ease;
+}
+.modal-overlay.open .modal { transform: translateY(0) scale(1); }
+.modal-header {
+  padding: 24px 28px 16px; display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.modal-header h3 {
+  font-family: var(--font-display); font-size: 1.1rem; font-weight: 600;
+}
+.modal-close {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; color: var(--text-muted);
+  transition: all 0.2s;
+}
+.modal-close:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+.modal-body { padding: 24px 28px; }
+.form-group { margin-bottom: 18px; }
+.form-label {
+  display: block; font-size: 0.75rem; font-weight: 500;
+  color: var(--text-secondary); margin-bottom: 6px;
+}
+.form-input {
+  width: 100%; padding: 10px 14px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); font-size: 0.85rem;
+  color: var(--text-primary); transition: border-color 0.2s;
+}
+.form-input:focus { border-color: var(--xhs-red); }
+.form-input::placeholder { color: var(--text-muted); }
+select.form-input { appearance: none; cursor: pointer; }
+.form-row { display: flex; gap: 12px; }
+.form-row .form-group { flex: 1; }
+.modal-footer {
+  padding: 16px 28px 24px; display: flex; gap: 8px; justify-content: flex-end;
+}
+
+/* === DETAIL MODAL === */
+.detail-modal { width: 640px; }
+.detail-content { white-space: pre-line; font-size: 0.85rem; line-height: 1.7; }
+.detail-content strong { color: var(--text-primary); }
+.detail-img {
+  width: 100%; border-radius: var(--radius-md); margin-bottom: 16px;
+  aspect-ratio: 16/9; object-fit: cover; background: var(--bg-card-hover);
+  display: flex; align-items: center; justify-content: center; font-size: 2rem;
+}
+
+/* === TIMELINE === */
+.timeline { position: relative; padding-left: 28px; }
+.timeline::before {
+  content: ''; position: absolute; left: 8px; top: 4px; bottom: 4px;
+  width: 2px; background: var(--border);
+}
+.timeline-item { position: relative; margin-bottom: 20px; }
+.timeline-dot {
+  position: absolute; left: -24px; top: 4px;
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid var(--bg-deep);
+}
+.timeline-dot.active { background: var(--accent-green); box-shadow: 0 0 8px rgba(52,211,153,0.4); }
+.timeline-dot.pending { background: var(--text-muted); }
+.timeline-dot.error { background: var(--accent-red); }
+.timeline-time {
+  font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted);
+  margin-bottom: 2px;
+}
+.timeline-text { font-size: 0.82rem; color: var(--text-secondary); }
+
+/* === ANIMATIONS === */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.animate-in {
+  animation: fadeInUp 0.5s ease forwards;
+  opacity: 0;
+}
+.animate-in:nth-child(1) { animation-delay: 0.05s; }
+.animate-in:nth-child(2) { animation-delay: 0.1s; }
+.animate-in:nth-child(3) { animation-delay: 0.15s; }
+.animate-in:nth-child(4) { animation-delay: 0.2s; }
+.animate-in:nth-child(5) { animation-delay: 0.25s; }
+.animate-in:nth-child(6) { animation-delay: 0.3s; }
+
+/* === SCROLLBAR === */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+/* === TOAST === */
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 14px 20px;
+  font-size: 0.82rem; display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  animation: fadeInUp 0.3s ease; min-width: 280px;
+}
+.toast.success { border-left: 3px solid var(--accent-green); }
+.toast.error { border-left: 3px solid var(--accent-red); }
+
+/* === EMPTY STATE === */
+.empty-state {
+  text-align: center; padding: 60px 20px; color: var(--text-muted);
+}
+.empty-state .emoji { font-size: 3rem; margin-bottom: 16px; display: block; }
+.empty-state p { font-size: 0.85rem; margin-bottom: 16px; }
+
+/* === RESPONSIVE === */
+@media (max-width: 1200px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .feed-grid { grid-template-columns: 1fr; }
+  .sources-grid { grid-template-columns: repeat(2, 1fr); }
+  .xhs-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; }
+  .stats-grid { grid-template-columns: 1fr; }
+  .sources-grid { grid-template-columns: 1fr; }
+  .xhs-grid { grid-template-columns: 1fr; }
+}
+
+/* === PAGE HIDDEN === */
+.page { display: none; }
+.page.active { display: block; }
+
+/* === SCRAPE LOG PANEL === */
+.scrape-log-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px); z-index: 1500;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.scrape-log-overlay.open { opacity: 1; pointer-events: all; }
+.scrape-log {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: var(--radius-xl); width: 600px; max-height: 80vh;
+  display: flex; flex-direction: column;
+  transform: translateY(20px); transition: transform 0.3s;
+}
+.scrape-log-overlay.open .scrape-log { transform: translateY(0); }
+.scrape-log-header {
+  padding: 20px 24px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.scrape-log-header h3 {
+  font-family: var(--font-display); font-size: 1.05rem; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+}
+.scrape-log-body {
+  flex: 1; overflow-y: auto; padding: 16px 24px;
+  font-family: var(--font-mono); font-size: 0.75rem;
+  line-height: 1.8; max-height: 50vh;
+}
+.log-line { display: flex; gap: 10px; align-items: flex-start; }
+.log-time { color: var(--text-muted); flex-shrink: 0; }
+.log-status { flex-shrink: 0; width: 18px; text-align: center; }
+.log-msg { color: var(--text-secondary); }
+.log-msg.ok { color: var(--accent-green); }
+.log-msg.err { color: var(--accent-red); }
+.log-msg.info { color: var(--accent-blue); }
+.log-msg.warn { color: var(--accent-orange); }
+.scrape-log-footer {
+  padding: 14px 24px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.scrape-progress {
+  flex: 1; height: 6px; background: rgba(255,255,255,0.06);
+  border-radius: 3px; margin-right: 16px; overflow: hidden;
+}
+.scrape-progress-bar {
+  height: 100%; background: linear-gradient(90deg, var(--xhs-red), var(--accent-orange));
+  border-radius: 3px; width: 0%; transition: width 0.4s ease;
+}
+.pulse-spinner {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent-green); animation: pulse-dot 1s infinite;
+  margin-right: 8px;
+}
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <h1>AI Daily Scanner</h1>
+    <p>Intelligence Dashboard</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">概览</div>
+    <a class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard', this)">
+      <span class="nav-icon">📊</span> 今日情报
+      <span class="nav-badge">6</span>
+    </a>
+    <a class="nav-item" data-page="content" onclick="switchPage('content', this)">
+      <span class="nav-icon">💄</span> 小红书文案
+      <span class="nav-badge">6</span>
+    </a>
+    <div class="nav-section-label">管理</div>
+    <a class="nav-item" data-page="sources" onclick="switchPage('sources', this)">
+      <span class="nav-icon">🔗</span> 信息源管理
+    </a>
+    <a class="nav-item" data-page="schedule" onclick="switchPage('schedule', this)">
+      <span class="nav-icon">⏰</span> 定时任务
+    </a>
+    <div class="nav-section-label">历史</div>
+    <a class="nav-item" data-page="history" onclick="switchPage('history', this)">
+      <span class="nav-icon">📁</span> 往期日报
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <span class="status-dot"></span> 系统运行中 · 下次抓取 08:00
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <h2 id="pageTitle">今日情报</h2>
+      <span class="header-date">2026-03-18 · 周三</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" onclick="showToast('刷新中...', 'success')">↻ 刷新数据</button>
+      <button class="btn btn-primary" onclick="runScrape()">⚡ 立即抓取</button>
+    </div>
+  </header>
+
+  <!-- DASHBOARD PAGE -->
+  <div class="content page active" id="page-dashboard">
+    <!-- PLACEHOLDER: stats -->
+    <div class="stats-grid" id="statsGrid"></div>
+    <!-- PLACEHOLDER: feed -->
+    <div class="section">
+      <div class="section-header">
+        <h3 class="section-title"><span class="emoji">🔥</span> 今日热点</h3>
+        <button class="btn btn-secondary" onclick="switchPage('content', document.querySelector('[data-page=content]'))">查看小红书文案 →</button>
+      </div>
+      <div class="feed-grid" id="feedGrid"></div>
+    </div>
+    <!-- PLACEHOLDER: timeline -->
+    <div class="section">
+      <div class="section-header">
+        <h3 class="section-title"><span class="emoji">🕐</span> 今日抓取时间线</h3>
+      </div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </div>
+
+  <!-- CONTENT PAGE -->
+  <div class="content page" id="page-content">
+    <div class="section">
+      <div class="section-header">
+        <h3 class="section-title"><span class="emoji">💄</span> 小红书热点文案</h3>
+        <button class="btn btn-primary" onclick="showToast('已全部复制到剪贴板', 'success')">📋 一键复制全部</button>
+      </div>
+      <div class="xhs-grid" id="xhsGrid"></div>
+    </div>
+  </div>
+
+  <!-- SOURCES PAGE -->
+  <div class="content page" id="page-sources">
+    <div class="section">
+      <div class="section-header">
+        <h3 class="section-title"><span class="emoji">🔗</span> 信息源管理</h3>
+        <button class="btn btn-primary" onclick="openAddSourceModal()">＋ 添加信息源</button>
+      </div>
+      <div class="sources-grid" id="sourcesGrid"></div>
+    </div>
+  </div>
+
+  <!-- SCHEDULE PAGE -->
+  <div class="content page" id="page-schedule">
+    <div class="section">
+      <div class="section-header">
+        <h3 class="section-title"><span class="emoji">⏰</span> 定时抓取任务</h3>
+        <button class="btn btn-primary" onclick="openAddScheduleModal()">＋ 新建任务</button>
+      </div>
+      <div id="scheduleList"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY PAGE -->
+  <div class="content page" id="page-history">
+    <div class="section">
+      <div class="section-header">
+        <h3 class="section-title"><span class="emoji">📁</span> 往期日报</h3>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalContent" onclick="event.stopPropagation()"></div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- SCRAPE LOG PANEL -->
+<div class="scrape-log-overlay" id="scrapeLogOverlay" onclick="if(event.target===this && !window._scraping) this.classList.remove('open')">
+  <div class="scrape-log" onclick="event.stopPropagation()">
+    <div class="scrape-log-header">
+      <h3><span id="scrapeSpinner" class="pulse-spinner" style="display:none"></span> 抓取日志</h3>
+      <button class="modal-close" id="scrapeCloseBtn" onclick="document.getElementById('scrapeLogOverlay').classList.remove('open')">&times;</button>
+    </div>
+    <div class="scrape-log-body" id="scrapeLogBody"></div>
+    <div class="scrape-log-footer">
+      <div class="scrape-progress"><div class="scrape-progress-bar" id="scrapeProgressBar"></div></div>
+      <span id="scrapeStatus" style="font-size:0.75rem;color:var(--text-muted);font-family:var(--font-mono)">Ready</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// === APP STATE ===
+const state = {
+  sources: [
+    { id: 1, name: 'YouTube AI搜索', platform: 'youtube', icon: '📺', url: 'youtube.com/results?search_query=AI+News', active: true, lastRun: '2026-03-18 08:00', articles: 5, color: 'rgba(255,0,0,0.15)' },
+    { id: 2, name: 'TechCrunch AI', platform: 'techcrunch', icon: '📰', url: 'techcrunch.com/category/artificial-intelligence/', active: true, lastRun: '2026-03-18 08:00', articles: 10, color: 'rgba(79,172,254,0.15)' },
+    { id: 3, name: 'Twitter/X AI话题', platform: 'twitter', icon: '🐦', url: 'Firecrawl search: AI site:x.com', active: true, lastRun: '2026-03-18 08:01', articles: 5, color: 'rgba(29,161,242,0.15)' },
+    { id: 4, name: 'Axios科技', platform: 'web', icon: '🌐', url: 'axios.com/technology', active: true, lastRun: '2026-03-18 08:01', articles: 3, color: 'rgba(168,85,247,0.15)' },
+    { id: 5, name: 'Forbes AI', platform: 'web', icon: '🌐', url: 'forbes.com/ai', active: false, lastRun: '2026-03-17 08:00', articles: 4, color: 'rgba(168,85,247,0.15)' },
+    { id: 6, name: 'CNN Business Tech', platform: 'web', icon: '🌐', url: 'cnn.com/business/tech', active: true, lastRun: '2026-03-18 08:02', articles: 2, color: 'rgba(168,85,247,0.15)' },
+  ],
+  nextId: 7,
+  feedItems: [
+    { id: 1, source: 'yt', title: 'Nvidia GTC 2026 黄仁勋主题演讲：NemoClaw、Vera Rubin 太空数据中心', summary: 'Nvidia 发布企业级AI Agent平台NemoClaw，Vera Rubin全面量产，太空数据中心模块，与迪士尼合作展示Olaf机器人。黄仁勋：每家公司都需要OpenClaw策略。', tag: 'news', date: '03-16', meta: 'NVIDIA 官方' },
+    { id: 2, source: 'tc', title: 'Anthropic 大战五角大楼：被列"供应链风险"后起诉国防部', summary: 'Anthropic因拒绝为自主武器开绿灯被黑名单。30+OpenAI/Google员工提交法庭之友支持。ChatGPT卸载量暴涨295%，Claude冲上App Store第一。', tag: 'drama', date: '03-09~16', meta: 'TechCrunch / Axios / CNBC' },
+    { id: 3, source: 'tc', title: 'OpenAI 拿下五角大楼机密级合同，与Anthropic路线之争升级', summary: 'Anthropic被黑名单同日，OpenAI宣布模型可部署在机密军事系统中。Dario Amodei称OpenAI声明是"彻头彻尾的谎言"。', tag: 'news', date: '03-10', meta: 'TechCrunch / Fortune' },
+    { id: 4, source: 'tc', title: 'Thinking Machines Lab 与 Nvidia 签署1GW算力协议', summary: 'Mira Murati创办的实验室与Nvidia达成多年战略合作，部署至少1GW Vera Rubin系统。成立两年融资超20亿美元。', tag: 'news', date: '03-10', meta: 'TechCrunch' },
+    { id: 5, source: 'tc', title: 'Google 完成320亿美元收购 Wiz — 史上最大收购案', summary: 'Google以320亿美元现金收购以色列网络安全公司Wiz。Wiz并入Google Cloud但保留独立品牌。', tag: 'news', date: '03-11', meta: 'TechCrunch' },
+    { id: 6, source: 'tc', title: 'OpenClaw 席卷中国：百度、智谱AI全面拥抱', summary: '中国科技巨头和地方政府竞相拥抱OpenClaw。OpenRouter数据显示前三工具全来自中国公司。黄仁勋称之为"HTML级别"。', tag: 'news', date: '03-12', meta: 'CNBC / TechCrunch' },
+    { id: 7, source: 'tw', title: 'Jeff Dean跨公司声援Anthropic — AI安全成行业共识', summary: 'Google首席科学家Jeff Dean签名支持Anthropic，行业罕见跨公司联名。AI安全不是一家公司的事。', tag: 'drama', date: '03-10', meta: 'Fortune / Axios' },
+    { id: 8, source: 'yt', title: 'AI Coding让开发者痛苦不堪 — 2026年预测', summary: 'AI编码工具正在改变开发者工作流，但也带来新焦虑。代码质量vs速度的永恒博弈。', tag: 'tutorial', date: '03-12', meta: 'TheSeniorDev' },
+    { id: 9, source: 'web', title: 'Karpathy 自主AI研究代理 "Loop" 引爆讨论', summary: '前OpenAI和Tesla AI研究者Karpathy的autoresearch技术可能加速AI实验室突破。', tag: 'tutorial', date: '03-17', meta: 'Fortune' },
+    { id: 10, source: 'tc', title: 'Spielberg在SXSW声明从未使用AI拍电影', summary: '传奇导演表示从未用AI。同时Amazon测试AI影视工具，Netflix以6亿美元收购AI电影公司。', tag: 'drama', date: '03-13', meta: 'TechCrunch / SXSW' },
+  ],
+  xhsItems: [
+    { id: 1, emoji: '🤖', img: 'img_nvidia_gtc.png', title: '黄仁勋放话了❗AI Agent = 新时代的HTML？普通人怎么抓住这波红利', excerpt: '姐妹们！刚刚结束的 Nvidia GTC 2026 信息量爆炸💥 简单说就是：AI不再只是聊天机器人了，它要帮你干活了！', tags: ['#AI', '#新闻', '#NvidiaGTC'], content: '姐妹们！刚刚结束的 Nvidia GTC 2026 信息量爆炸💥\n\n简单说就是：AI不再只是聊天机器人了，它要帮你干活了！\n\n黄仁勋（就是那个皮衣老哥🧥）说了一句让整个科技圈炸锅的话：\n> "每家公司都需要 OpenClaw 策略，这跟HTML和Linux一样重要"\n\n什么意思？就是说 AI Agent 会像网站一样普及\n\n几个重点给你划好了📝\n✅ NemoClaw：企业级AI助手平台，以后打工人标配\n✅ Vera Rubin：新芯片平台量产，算力又便宜了\n✅ 太空数据中心：没错，以后AI可能在太空运行\n✅ 迪士尼合作：Olaf雪宝变真实机器人了🫠\n\n对普通人的影响：\n学会用 AI Agent = 职场降维打击\n不会用 = 慢慢被淘汰' },
+    { id: 2, emoji: '🛡️', img: 'img_anthropic_pentagon.png', title: '震惊😱美国最牛AI公司被国防部拉黑！背后原因让人深思…', excerpt: '这事儿堪比科技圈宫斗剧🍿 Anthropic因为坚持不让AI用于自主杀伤武器和大规模监控，被五角大楼列为"供应链风险"', tags: ['#吃瓜', '#AI安全', '#Anthropic'], content: '这事儿堪比科技圈宫斗剧🍿\n\n事情是这样的：\nAnthropic（Claude 的爸爸）因为坚持不让AI用于自主杀伤武器和大规模监控\n被五角大楼直接列为"供应链风险"❌\n\n然后！OpenAI 当天就拿下了五角大楼机密级合同 🤯\n\n接下来更精彩：\n💥 Anthropic CEO 怒斥 OpenAI："彻头彻尾的谎言"\n💥 Sam Altman 回怼："不配合政府是反社会"\n💥 30多个 Google 和 OpenAI 员工反过来支持 Anthropic\n💥 Trump 发帖骂 Anthropic 是"觉醒公司"\n💥 ChatGPT 卸载量暴涨295%，Claude冲上App Store第一\n\n这不是技术之争，这是价值观之战\n\n你站哪边？评论区聊聊👇' },
+    { id: 3, emoji: '🦀', img: 'img_openclaw_china.png', title: '全网都在装的OpenClaw到底是啥？3分钟搞懂为什么大厂都在抢', excerpt: '最近刷到一个词频率超高：OpenClaw 🦀 到底是啥？一个开源的AI助手框架，让AI能帮你操作电脑干活', tags: ['#干货', '#OpenClaw', '#AI工具'], content: '最近刷到一个词频率超高：OpenClaw 🦀\n\n到底是啥？简单说：\n一个开源的AI助手框架，让AI能帮你操作电脑干活\n\n有多火？看数据👇\n· 百度总部工程师集体安装调试\n· 智谱AI推出中国本地化版本\n· 多个地方政府出激励政策推广\n· OpenRouter上使用最多的前3个工具全是中国公司做的\n\n黄仁勋直接在GTC上说这是"HTML级别"的东西\n\n为什么跟你有关？\n因为 AI Agent 会改变所有工作流程\n· 自动写报告\n· 自动发邮件\n· 自动做PPT\n· 自动管理你的小红书（没错！已经有人在做了🤭）\n\n现在学 = 先发优势\n以后学 = 被动追赶\n\n收藏这篇，周末研究起来💪' },
+    { id: 4, emoji: '💰', img: 'img_claude_code.png', title: '程序员注意❗这个AI编程工具年收入250亿RMB，到底有多好用？', excerpt: 'Claude Code 年化收入超25亿美元！企业客户占比超过50%。连OpenAI都急了...', tags: ['#新闻', '#ClaudeCode', '#程序员'], content: 'Anthropic 虽然被五角大楼拉黑\n但人家商业数据太猛了💰\n\nClaude Code 年化收入超25亿美元！\n企业客户占比超过50%\n比年初翻了一倍还多📈\n\n同时 Anthropic 还投了1亿美元建合作伙伴网络\n要让 Claude 成为企业的默认AI平台\n\n这说明什么？\n· AI编码工具已经是刚需\n· 企业愿意为AI付费，而且付得越来越多\n· 程序员不用AI = 降低竞争力\n\n连 OpenAI 都急了，WSJ报道说\n他们要砍掉副业，全力聚焦编码和生产力工具\n\n风向很明确了：会用AI写代码的人 > 只会自己写代码的人' },
+    { id: 5, emoji: '🎬', img: 'img_spielberg_ai.png', title: '斯皮尔伯格公开表态：我从没用过AI！好莱坞为什么分裂了？', excerpt: '在SXSW大会上传奇导演斯皮尔伯格说了一句话：我从未在任何电影中使用AI。台下掌声雷动👏', tags: ['#吃瓜', '#AI', '#好莱坞'], content: '在SXSW大会上\n传奇导演斯皮尔伯格说了一句话：\n> "我从未在任何电影中使用AI"\n\n台下掌声雷动👏\n\n但另一边：\n· Amazon在测试AI影视制作工具\n· Netflix花6亿美元收购了AI电影公司\n· AI生成的内容已经充斥流媒体\n\n好莱坞正在经历史上最大分裂：\n传统巨匠坚守手工艺 vs 资本推动AI工业化\n\n这像极了当年数码相机取代胶片的故事\n只不过这次，赌注更大\n\n你觉得AI会取代创意吗？\n还是只是工具？' },
+    { id: 6, emoji: '🔒', img: 'img_google_wiz.png', title: 'Google花2300亿RMB买了一家安全公司，AI时代最值钱的不是模型而是…', excerpt: 'Google 刚完成史上最大收购：320亿美元现金买下以色列网络安全公司 Wiz', tags: ['#新闻', '#Google', '#网络安全'], content: 'Google 刚完成史上最大收购：\n320亿美元现金买下以色列网络安全公司 Wiz 💸\n\n为什么这么重要？\n\n因为AI时代最大的焦虑不是"AI不够聪明"\n而是"AI够聪明但不安全"\n\nWiz做的是云安全平台\n帮企业防止网络攻击和数据泄露\n\nGoogle的逻辑：\n谁掌握AI安全，谁就掌握企业信任\n\n这给我们的启示是：\n🔐 安全赛道是AI时代的"卖水人"\n🔐 学网络安全的同学，恭喜你选对了赛道\n🔐 企业选AI工具，安全是第一考量因素' },
+  ],
+  schedules: [
+    { id: 1, name: '每日早报', cron: '0 8 * * *', sources: ['全部信息源'], active: true, lastRun: '2026-03-18 08:00', nextRun: '2026-03-19 08:00' },
+    { id: 2, name: '午间快讯', cron: '0 12 * * 1-5', sources: ['Twitter/X', 'TechCrunch'], active: false, lastRun: '2026-03-17 12:00', nextRun: '—' },
+  ],
+  history: [
+    { date: '2026-03-18', title: 'AI Daily Scanner 日报', articles: 20, xhs: 6, status: 'done' },
+    { date: '2026-03-17', title: 'AI Daily Scanner 日报', articles: 18, xhs: 6, status: 'done' },
+    { date: '2026-03-16', title: 'AI Daily Scanner 日报', articles: 15, xhs: 5, status: 'done' },
+    { date: '2026-03-15', title: 'AI Daily Scanner 日报', articles: 22, xhs: 7, status: 'done' },
+    { date: '2026-03-14', title: 'AI Daily Scanner 日报', articles: 16, xhs: 5, status: 'done' },
+  ]
+};
+
+// === RENDER FUNCTIONS ===
+
+function renderStats() {
+  const totalArticles = state.feedItems.length;
+  const activeSources = state.sources.filter(s => s.active).length;
+  const xhsPosts = state.xhsItems.length;
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card animate-in">
+      <div class="stat-label">今日热点</div>
+      <div class="stat-value">${totalArticles}</div>
+      <div class="stat-change up">↑ +3 vs 昨日</div>
+    </div>
+    <div class="stat-card animate-in">
+      <div class="stat-label">活跃信息源</div>
+      <div class="stat-value">${activeSources}/${state.sources.length}</div>
+      <div class="stat-change up">全部正常运行</div>
+    </div>
+    <div class="stat-card animate-in">
+      <div class="stat-label">小红书文案</div>
+      <div class="stat-value">${xhsPosts}</div>
+      <div class="stat-change up">已生成配图</div>
+    </div>
+    <div class="stat-card animate-in">
+      <div class="stat-label">覆盖平台</div>
+      <div class="stat-value">4</div>
+      <div class="stat-change up">YouTube · TC · X · Web</div>
+    </div>
+  `;
+}
+
+function renderFeed() {
+  const grid = document.getElementById('feedGrid');
+  grid.innerHTML = state.feedItems.map((item, i) => `
+    <div class="feed-card animate-in" style="animation-delay:${i*0.06}s" onclick="openFeedDetail(${item.id})">
+      <div class="feed-card-header">
+        <div class="feed-source-icon ${item.source}">${
+          item.source === 'yt' ? '📺' : item.source === 'tc' ? '📰' : item.source === 'tw' ? '🐦' : '🌐'
+        }</div>
+        <div>
+          <div class="feed-meta">${item.meta} · ${item.date}</div>
+        </div>
+      </div>
+      <div class="feed-title">${item.title}</div>
+      <div class="feed-summary">${item.summary}</div>
+      <div class="feed-tags">
+        <span class="tag ${item.tag === 'news' ? 'tag-news' : item.tag === 'tutorial' ? 'tag-tutorial' : 'tag-drama'}">
+          ${item.tag === 'news' ? '#新闻' : item.tag === 'tutorial' ? '#干货' : '#吃瓜'}
+        </span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderTimeline() {
+  const events = [
+    { time: '08:00:00', text: '定时任务启动 — 开始抓取6个信息源', status: 'active' },
+    { time: '08:00:12', text: 'YouTube搜索结果获取成功 (5条视频)', status: 'active' },
+    { time: '08:00:18', text: 'TechCrunch分类页获取成功 (10篇文章)', status: 'active' },
+    { time: '08:00:25', text: 'Twitter/X AI话题搜索完成 (5条热议)', status: 'active' },
+    { time: '08:01:02', text: 'Axios / CNN / Forbes 补充抓取完成', status: 'active' },
+    { time: '08:01:30', text: 'AI翻译 + 标签分类 + 摘要生成完成', status: 'active' },
+    { time: '08:02:15', text: '小红书文案生成完成 (6篇)', status: 'active' },
+    { time: '08:03:40', text: '6张AI配图生成完成 (Wan2.6 T2I)', status: 'active' },
+    { time: '08:04:00', text: '日报 Markdown 输出完成 ✅', status: 'active' },
+  ];
+  document.getElementById('timeline').innerHTML = events.map(e => `
+    <div class="timeline-item">
+      <div class="timeline-dot ${e.status}"></div>
+      <div class="timeline-time">${e.time}</div>
+      <div class="timeline-text">${e.text}</div>
+    </div>
+  `).join('');
+}
+
+function renderSources() {
+  const grid = document.getElementById('sourcesGrid');
+  grid.innerHTML = state.sources.map((s, i) => `
+    <div class="source-card animate-in" style="animation-delay:${i*0.06}s">
+      <div class="source-card-head">
+        <div class="source-platform">
+          <div class="source-platform-icon" style="background:${s.color}">${s.icon}</div>
+          <div>
+            <div class="source-platform-name">${s.name}</div>
+            <div class="source-platform-type">${s.platform}</div>
+          </div>
+        </div>
+        <div class="source-toggle ${s.active ? 'active' : ''}" onclick="toggleSource(${s.id})"></div>
+      </div>
+      <div class="source-url">${s.url}</div>
+      <div class="source-stats">
+        <span>📄 ${s.articles} 篇</span>
+        <span>🕐 ${s.lastRun}</span>
+      </div>
+      <div class="source-actions">
+        <button onclick="editSource(${s.id})">✏️ 编辑</button>
+        <button class="delete" onclick="deleteSource(${s.id})">🗑 删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderXHS() {
+  const grid = document.getElementById('xhsGrid');
+  grid.innerHTML = state.xhsItems.map((item, i) => `
+    <div class="xhs-card animate-in" style="animation-delay:${i*0.06}s" onclick="openXHSDetail(${item.id})">
+      ${item.img
+        ? `<img class="xhs-card-img" src="${item.img}" alt="${item.title}" onerror="this.outerHTML='<div class=\\'xhs-card-img\\'>${item.emoji}</div>'">`
+        : `<div class="xhs-card-img">${item.emoji}</div>`
+      }
+      <div class="xhs-card-body">
+        <div class="xhs-card-title">${item.title}</div>
+        <div class="xhs-card-excerpt">${item.excerpt}</div>
+        <div class="xhs-card-footer">
+          <div class="xhs-card-tags">
+            ${item.tags.map(t => `<span class="tag ${t.includes('新闻') ? 'tag-news' : t.includes('干货') ? 'tag-tutorial' : 'tag-drama'}">${t}</span>`).join('')}
+          </div>
+          <div class="xhs-card-actions">
+            <button title="复制文案" onclick="event.stopPropagation(); copyXHS(${item.id})">📋</button>
+            <button title="复制图片" onclick="event.stopPropagation(); copyImage(${item.id})">🖼</button>
+            <button title="下载配图" onclick="event.stopPropagation(); downloadImage(${item.id})">⬇️</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderSchedule() {
+  const list = document.getElementById('scheduleList');
+  list.innerHTML = state.schedules.map((s, i) => `
+    <div class="feed-card animate-in" style="animation-delay:${i*0.06}s; margin-bottom:12px">
+      <div class="feed-card-header">
+        <div class="feed-source-icon web" style="background:${s.active ? 'rgba(52,211,153,0.15)' : 'rgba(255,255,255,0.05)'}">
+          ${s.active ? '✅' : '⏸'}
+        </div>
+        <div style="flex:1">
+          <div class="feed-title" style="margin-bottom:4px">${s.name}</div>
+          <div class="feed-meta" style="font-size:0.72rem; color: var(--text-muted)">
+            Cron: <code style="background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:3px; font-family:var(--font-mono)">${s.cron}</code>
+            · 信息源: ${s.sources.join(', ')}
+          </div>
+        </div>
+        <div class="source-toggle ${s.active ? 'active' : ''}" onclick="toggleSchedule(${s.id})" style="flex-shrink:0"></div>
+      </div>
+      <div style="display:flex; gap:16px; margin-top:8px; font-size:0.73rem; color:var(--text-secondary)">
+        <span>上次运行: ${s.lastRun}</span>
+        <span>下次运行: ${s.nextRun}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  list.innerHTML = state.history.map((h, i) => `
+    <div class="feed-card animate-in" style="animation-delay:${i*0.06}s; margin-bottom:12px; cursor:pointer">
+      <div style="display:flex; align-items:center; justify-content:space-between">
+        <div>
+          <div class="feed-title" style="margin-bottom:4px">${h.title}</div>
+          <div class="feed-meta" style="font-size:0.72rem">${h.date}</div>
+        </div>
+        <div style="display:flex; gap:16px; font-size:0.73rem; color:var(--text-secondary)">
+          <span>📄 ${h.articles} 篇文章</span>
+          <span>💄 ${h.xhs} 篇文案</span>
+          <span style="color:var(--accent-green)">✅ 已完成</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// === NAVIGATION ===
+function switchPage(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = { dashboard: '今日情报', content: '小红书文案', sources: '信息源管理', schedule: '定时任务', history: '往期日报' };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+  // Re-render page content
+  if (page === 'sources') renderSources();
+  if (page === 'content') renderXHS();
+  if (page === 'schedule') renderSchedule();
+  if (page === 'history') renderHistory();
+}
+
+// === MODAL ===
+function openModal(html, cls) {
+  const modal = document.getElementById('modalContent');
+  modal.className = 'modal' + (cls ? ' ' + cls : '');
+  modal.innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(e) {
+  if (e && e.type === 'click' && e.target !== document.getElementById('modalOverlay') && e.currentTarget === document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+function forceCloseModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function openFeedDetail(id) {
+  const item = state.feedItems.find(f => f.id === id);
+  if (!item) return;
+  openModal(`
+    <div class="modal-header">
+      <h3>${item.tag === 'news' ? '#新闻' : item.tag === 'tutorial' ? '#干货' : '#吃瓜'} · ${item.meta}</h3>
+      <button class="modal-close" onclick="forceCloseModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <h2 style="font-family:var(--font-display); font-size:1.2rem; margin-bottom:12px; font-weight:600">${item.title}</h2>
+      <p style="font-size:0.85rem; line-height:1.7; color:var(--text-secondary)">${item.summary}</p>
+      <div style="margin-top:16px; display:flex; gap:8px">
+        <span class="tag ${item.tag === 'news' ? 'tag-news' : item.tag === 'tutorial' ? 'tag-tutorial' : 'tag-drama'}">${item.tag === 'news' ? '#新闻' : item.tag === 'tutorial' ? '#干货' : '#吃瓜'}</span>
+        <span style="font-size:0.7rem; color:var(--text-muted); font-family:var(--font-mono)">${item.date}</span>
+      </div>
+    </div>
+  `, 'detail-modal');
+}
+
+function openXHSDetail(id) {
+  const item = state.xhsItems.find(x => x.id === id);
+  if (!item) return;
+  const imgHtml = item.img
+    ? `<img class="detail-img" src="${item.img}" alt="${item.title}" style="width:100%;border-radius:var(--radius-md);margin-bottom:16px;aspect-ratio:16/9;object-fit:cover;" onerror="this.outerHTML='<div class=\\'detail-img\\'>${item.emoji}</div>'">`
+    : `<div class="detail-img">${item.emoji}</div>`;
+  openModal(`
+    <div class="modal-header">
+      <h3>小红书文案预览</h3>
+      <button class="modal-close" onclick="forceCloseModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      ${imgHtml}
+      <h2 style="font-family:var(--font-display); font-size:1.1rem; margin-bottom:16px; font-weight:600; line-height:1.4">${item.title}</h2>
+      <div class="detail-content" style="color:var(--text-secondary)">${item.content}</div>
+      <div style="margin-top:16px; display:flex; gap:6px">
+        ${item.tags.map(t => `<span class="tag ${t.includes('新闻') ? 'tag-news' : t.includes('干货') ? 'tag-tutorial' : 'tag-drama'}">${t}</span>`).join('')}
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="forceCloseModal()">关闭</button>
+      <button class="btn btn-secondary" onclick="copyImage(${item.id})">🖼 复制图片</button>
+      <button class="btn btn-secondary" onclick="downloadImage(${item.id})">⬇️ 下载图片</button>
+      <button class="btn btn-primary" onclick="copyXHS(${item.id}); forceCloseModal()">📋 复制文案</button>
+    </div>
+  `, 'detail-modal');
+}
+
+// === SOURCE CRUD ===
+function openAddSourceModal() {
+  openModal(`
+    <div class="modal-header">
+      <h3>添加信息源</h3>
+      <button class="modal-close" onclick="forceCloseModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">信息源名称</label>
+        <input class="form-input" id="srcName" placeholder="例：Hacker News AI">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">平台类型</label>
+          <select class="form-input" id="srcPlatform">
+            <option value="youtube">📺 YouTube</option>
+            <option value="techcrunch">📰 TechCrunch</option>
+            <option value="twitter">🐦 Twitter/X</option>
+            <option value="web">🌐 网页</option>
+            <option value="rss">📡 RSS</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">抓取频率</label>
+          <select class="form-input" id="srcFreq">
+            <option value="daily">每天</option>
+            <option value="12h">每12小时</option>
+            <option value="6h">每6小时</option>
+            <option value="hourly">每小时</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">URL / 搜索关键词</label>
+        <input class="form-input" id="srcUrl" placeholder="https://... 或搜索关键词">
+      </div>
+      <div class="form-group">
+        <label class="form-label">最大抓取数量</label>
+        <input class="form-input" id="srcMax" type="number" value="10" min="1" max="50">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="forceCloseModal()">取消</button>
+      <button class="btn btn-primary" onclick="addSource()">✅ 添加</button>
+    </div>
+  `);
+}
+
+function addSource() {
+  const name = document.getElementById('srcName').value.trim();
+  const platform = document.getElementById('srcPlatform').value;
+  const url = document.getElementById('srcUrl').value.trim();
+  if (!name || !url) { showToast('请填写名称和URL', 'error'); return; }
+  const icons = { youtube: '📺', techcrunch: '📰', twitter: '🐦', web: '🌐', rss: '📡' };
+  const colors = { youtube: 'rgba(255,0,0,0.15)', techcrunch: 'rgba(79,172,254,0.15)', twitter: 'rgba(29,161,242,0.15)', web: 'rgba(168,85,247,0.15)', rss: 'rgba(255,159,67,0.15)' };
+  state.sources.push({
+    id: state.nextId++, name, platform, icon: icons[platform], url, active: true,
+    lastRun: '—', articles: 0, color: colors[platform]
+  });
+  forceCloseModal();
+  renderSources();
+  showToast(`信息源 "${name}" 添加成功`, 'success');
+}
+
+function editSource(id) {
+  const s = state.sources.find(x => x.id === id);
+  if (!s) return;
+  openModal(`
+    <div class="modal-header">
+      <h3>编辑信息源</h3>
+      <button class="modal-close" onclick="forceCloseModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">信息源名称</label>
+        <input class="form-input" id="editName" value="${s.name}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">URL / 搜索关键词</label>
+        <input class="form-input" id="editUrl" value="${s.url}">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="forceCloseModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveSource(${id})">💾 保存</button>
+    </div>
+  `);
+}
+
+function saveSource(id) {
+  const s = state.sources.find(x => x.id === id);
+  if (!s) return;
+  s.name = document.getElementById('editName').value.trim() || s.name;
+  s.url = document.getElementById('editUrl').value.trim() || s.url;
+  forceCloseModal();
+  renderSources();
+  showToast('信息源已更新', 'success');
+}
+
+function deleteSource(id) {
+  state.sources = state.sources.filter(s => s.id !== id);
+  renderSources();
+  showToast('信息源已删除', 'success');
+}
+
+function toggleSource(id) {
+  const s = state.sources.find(x => x.id === id);
+  if (s) { s.active = !s.active; renderSources(); }
+}
+
+function toggleSchedule(id) {
+  const s = state.schedules.find(x => x.id === id);
+  if (s) { s.active = !s.active; renderSchedule(); }
+}
+
+// === SCHEDULE MODAL ===
+function openAddScheduleModal() {
+  openModal(`
+    <div class="modal-header">
+      <h3>新建定时任务</h3>
+      <button class="modal-close" onclick="forceCloseModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">任务名称</label>
+        <input class="form-input" id="schedName" placeholder="例：每日早报">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cron 表达式</label>
+          <input class="form-input" id="schedCron" placeholder="0 8 * * *" value="0 8 * * *">
+        </div>
+        <div class="form-group">
+          <label class="form-label">信息源</label>
+          <select class="form-input" id="schedSources">
+            <option value="all">全部信息源</option>
+            ${state.sources.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="forceCloseModal()">取消</button>
+      <button class="btn btn-primary" onclick="addSchedule()">✅ 创建</button>
+    </div>
+  `);
+}
+
+function addSchedule() {
+  const name = document.getElementById('schedName').value.trim();
+  const cron = document.getElementById('schedCron').value.trim();
+  if (!name || !cron) { showToast('请填写名称和Cron表达式', 'error'); return; }
+  state.schedules.push({ id: Date.now(), name, cron, sources: ['全部信息源'], active: true, lastRun: '—', nextRun: '—' });
+  forceCloseModal();
+  renderSchedule();
+  showToast(`定时任务 "${name}" 创建成功`, 'success');
+}
+
+// === ACTIONS ===
+function copyXHS(id) {
+  const item = state.xhsItems.find(x => x.id === id);
+  if (!item) return;
+  const text = item.title + '\n\n' + item.content + '\n\n' + item.tags.join(' ');
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('文案已复制到剪贴板', 'success');
+  }).catch(() => {
+    showToast('复制失败，请手动复制', 'error');
+  });
+}
+
+async function runScrape() {
+  const overlay = document.getElementById('scrapeLogOverlay');
+  const body = document.getElementById('scrapeLogBody');
+  const bar = document.getElementById('scrapeProgressBar');
+  const statusEl = document.getElementById('scrapeStatus');
+  const spinner = document.getElementById('scrapeSpinner');
+  const closeBtn = document.getElementById('scrapeCloseBtn');
+
+  body.innerHTML = '';
+  bar.style.width = '0%';
+  overlay.classList.add('open');
+  spinner.style.display = 'inline-block';
+  closeBtn.style.display = 'none';
+  window._scraping = true;
+
+  function addLog(icon, msg, cls) {
+    const ts = new Date().toTimeString().slice(0, 8);
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="log-time">${ts}</span><span class="log-status">${icon}</span><span class="log-msg ${cls || 'info'}">${msg}</span>`;
+    body.appendChild(line);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  // Build sources from active user-configured sources
+  const activeSources = state.sources.filter(s => s.active);
+  const apiSources = activeSources.map(s => {
+    const providerMap = { youtube: 'you', techcrunch: 'tavily', twitter: 'exa', web: 'tavily', rss: 'tavily' };
+    const queryMap = {
+      youtube: 'AI news latest YouTube video 2026',
+      techcrunch: 'artificial intelligence',
+      twitter: 'AI GPT Claude OpenAI Anthropic site:x.com 2026',
+      web: 'AI news today latest',
+    };
+    const extraMap = {
+      techcrunch: ['--include-domains', 'techcrunch.com'],
+    };
+    return {
+      type: s.platform,
+      query: queryMap[s.platform] || s.url || 'AI news',
+      provider: providerMap[s.platform] || 'tavily',
+      num: s.articles || 5,
+      extra_args: extraMap[s.platform] || [],
+    };
+  });
+
+  addLog('🚀', '开始真实抓取 — 连接后端 API...', 'info');
+
+  try {
+    // 1. Start scrape job
+    const resp = await fetch('/api/scrape', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sources: apiSources }),
+    });
+    const { job_id } = await resp.json();
+    addLog('📡', `抓取任务已创建 (job: ${job_id})`, 'info');
+    bar.style.width = '5%';
+
+    // 2. Stream logs via SSE
+    const evtSource = new EventSource(`/api/scrape/${job_id}/stream`);
+    let logCount = 0;
+    const totalExpected = apiSources.length * 2 + 3; // rough estimate
+
+    evtSource.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data._done) {
+        evtSource.close();
+        bar.style.width = '100%';
+        statusEl.textContent = `Done — ${data.total} results`;
+        spinner.style.display = 'none';
+        closeBtn.style.display = '';
+        window._scraping = false;
+        showToast(`抓取完成！共获取 ${data.total} 条结果`, 'success');
+        // Fetch full results and update UI
+        fetchAndUpdateResults(job_id);
+        return;
+      }
+      logCount++;
+      const pct = Math.min(95, Math.round((logCount / totalExpected) * 90) + 5);
+      bar.style.width = pct + '%';
+      statusEl.textContent = pct + '%';
+      addLog(data.icon, data.msg, data.cls);
+    };
+
+    evtSource.onerror = () => {
+      evtSource.close();
+      if (window._scraping) {
+        addLog('❌', 'SSE 连接中断，尝试获取最终结果...', 'warn');
+        fetchAndUpdateResults(job_id);
+        spinner.style.display = 'none';
+        closeBtn.style.display = '';
+        window._scraping = false;
+        bar.style.width = '100%';
+        statusEl.textContent = 'Done (partial)';
+      }
+    };
+
+  } catch (err) {
+    addLog('❌', `后端连接失败: ${err.message}`, 'err');
+    addLog('💡', '请确保后端服务已启动 (python server.py)', 'warn');
+    spinner.style.display = 'none';
+    closeBtn.style.display = '';
+    window._scraping = false;
+    bar.style.width = '0%';
+    statusEl.textContent = 'Error';
+    showToast('抓取失败：无法连接后端', 'error');
+  }
+}
+
+async function fetchAndUpdateResults(jobId) {
+  try {
+    const resp = await fetch(`/api/scrape/${jobId}/results`);
+    const data = await resp.json();
+    if (data.results && data.results.items) {
+      const items = data.results.items;
+      // Convert search results to feedItems format
+      const sourceIcons = { youtube: 'yt', techcrunch: 'tc', twitter: 'tw', web: 'web' };
+      const newFeedItems = items.map((item, i) => ({
+        id: 100 + i,
+        source: sourceIcons[item._source] || 'web',
+        title: item.title || '(无标题)',
+        summary: item.snippet || item.description || item.text || '',
+        tag: guessTag(item.title + ' ' + (item.snippet || '')),
+        date: new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }),
+        meta: new URL(item.url || 'https://unknown.com').hostname.replace('www.', ''),
+        url: item.url || '',
+      }));
+      // Replace state with real data
+      state.feedItems = newFeedItems;
+      renderStats();
+      renderFeed();
+      showToast(`已更新 ${newFeedItems.length} 条真实数据`, 'success');
+    }
+  } catch (e) {
+    console.error('Failed to fetch results:', e);
+  }
+}
+
+function guessTag(text) {
+  const t = text.toLowerCase();
+  if (t.includes('tutorial') || t.includes('how to') || t.includes('guide') || t.includes('benchmark') || t.includes('研究') || t.includes('paper'))
+    return 'tutorial';
+  if (t.includes('drama') || t.includes('controversy') || t.includes('debate') || t.includes('lawsuit') || t.includes('fired') || t.includes('ban'))
+    return 'drama';
+  return 'news';
+}
+
+// === IMAGE FUNCTIONS ===
+async function copyImage(id) {
+  const item = state.xhsItems.find(x => x.id === id);
+  if (!item || !item.img) { showToast('该文案暂无配图', 'error'); return; }
+  try {
+    const resp = await fetch(item.img);
+    const blob = await resp.blob();
+    const pngBlob = blob.type === 'image/png' ? blob : await convertToPng(blob);
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+    showToast('图片已复制到剪贴板', 'success');
+  } catch (e) {
+    showToast('复制失败: ' + e.message, 'error');
+  }
+}
+function convertToPng(blob) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      c.getContext('2d').drawImage(img, 0, 0);
+      c.toBlob(resolve, 'image/png');
+    };
+    img.src = URL.createObjectURL(blob);
+  });
+}
+function downloadImage(id) {
+  const item = state.xhsItems.find(x => x.id === id);
+  if (!item || !item.img) { showToast('该文案暂无配图', 'error'); return; }
+  const a = document.createElement('a');
+  a.href = item.img;
+  a.download = item.img;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast('配图下载中...', 'success');
+}
+
+// === TOAST ===
+function showToast(message, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + (type || '');
+  toast.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span> ${message}`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(10px)'; toast.style.transition = 'all 0.3s'; }, 2800);
+  setTimeout(() => container.removeChild(toast), 3200);
+}
+
+// === KEYBOARD SHORTCUT ===
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    forceCloseModal();
+    if (!window._scraping) document.getElementById('scrapeLogOverlay').classList.remove('open');
+  }
+});
+
+// === INIT ===
+renderStats();
+renderFeed();
+renderTimeline();
+</script>
+</body>
+</html>
